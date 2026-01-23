@@ -6,6 +6,7 @@ import os
 from datetime import datetime
 
 app = Flask(__name__)
+print("Flask is starting...")
 app.config['SECRET_KEY'] = 'your-secret-key-here'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///buku.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
