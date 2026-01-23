@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Wishlist - Toko Buku Online{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container main-content">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-heart"></i> Wishlist Saya
+        </h1>
+        <p class="page-subtitle">Buku-buku yang Anda simpan untuk dibeli nanti.</p>
+    </div>
+    
+    {% if wishlist_items %}
+    <div class="books-grid">
+        {% for item in wishlist_items %}
+        <div class="book-card card">
+                <div class="book-image">
+                    {% if item.book.image %}
+                    <img src="{{ url_for('static', filename='uploads/' + item.book.image) }}" alt="{{ item.book.title }}" class="book-img">
+                    {% else %}
+                    <div class="book-placeholder">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="book-info">
+                    <h3 class="book-title">{{ item.book.title }}</h3>
+                    <p class="book-author">Oleh {{ item.book.author }}</p>
+                    
+                    <div class="book-price-section">
+                        <p class="book-price">Rp {{ "{:,.0f}".format(item.book.price).replace(",", ".") }}</p>
+                    </div>
+                    
+                    <div class="book-actions">
+                        <button class="btn btn-danger remove-from-wishlist" data-item-id="{{ item.id }}">
+                            Hapus
+                        </button>
+                        
+                        <button class="btn btn-primary add-to-cart-btn" data-book-id="{{ item.book.id }}">
+                            Keranjang
+                        </button>
+                    </div>
+                </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-wishlist card">
+        <div class="empty-wishlist-icon">
+            <i class="far fa-heart"></i>
+        </div>
+        <h2>Wishlist kosong</h2>
+        <p>Tambahkan buku ke wishlist untuk menyimpannya dan tidak melewatkannya.</p>
+        <a href="{{ url_for('book_list') }}" class="btn btn-primary">
+            <i class="fas fa-search"></i> Jelajahi Buku
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        
+        // --- 1. Logic Tambah ke Keranjang ---
+        // Menggunakan fungsi global cartManager.addToCart() yang ada di main.js
+        document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                const bookId = this.dataset.bookId;
+                const originalHTML = this.innerHTML;
+                const buttonElement = this;
+
+                buttonElement.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                buttonElement.disabled = true;
+
+                // Memanggil fungsi dari main.js (yang harus sudah dimuat dari base.html)
+                cartManager.addToCart(bookId)
+                    .finally(() => {
+                        // Reset tombol setelah proses selesai (baik sukses maupun gagal)
+                        setTimeout(() => {
+                            buttonElement.innerHTML = originalHTML;
+                            buttonElement.disabled = false;
+                        }, 1000);
+                    });
+            });
+        });
+
+        // --- 2. Logic Hapus dari Wishlist ---
+        document.querySelectorAll('.remove-from-wishlist').forEach(button => {
+            button.addEventListener('click', function() {
+                const itemId = this.dataset.itemId;
+                if (!confirm('Yakin ingin menghapus item ini dari wishlist?')) {
+                    return;
+                }
+
+                const card = this.closest('.book-card');
+                const originalHTML = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menghapus...';
+                this.disabled = true;
+                
+                // TODO: Sesuaikan dengan endpoint Flask Anda untuk menghapus item wishlist (menggunakan ID item wishlist)
+                fetch(`/api/wishlist/remove/${itemId}`, { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (card) {
+                            // Animasi fade out
+                            card.style.opacity = '0';
+                            card.style.transform = 'scale(0.9)';
+                            
+                            setTimeout(() => {
+                                card.remove();
+                                // Setelah item dihapus, periksa sisa item
+                                if (document.querySelectorAll('.book-card').length === 0) {
+                                    // Jika tidak ada sisa, refresh halaman untuk menampilkan empty state
+                                    window.location.reload(); 
+                                }
+                                if (typeof cartManager.showNotification === 'function') {
+                                    cartManager.showNotification('Item berhasil dihapus dari wishlist.', 'success');
+                                }
+                            }, 300);
+                        }
+                    } else {
+                        alert(data.message || 'Gagal menghapus item dari wishlist.');
+                        this.innerHTML = originalHTML;
+                        this.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan koneksi saat menghapus item.');
+                    this.innerHTML = originalHTML;
+                    this.disabled = false;
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

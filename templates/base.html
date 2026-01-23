@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Toko Buku Online{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.1/css/all.min.css"
+    integrity="sha512-5Hs3dF2AEPkpNAR7UiOHba+lRSJNeM2ECkwxUIxC1Q/FLycGTbNapWXB4tP889k5T5Ju8fs4b1P5z/iB4nMfSQ=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<body>
+    
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <a href="{{ url_for('index') }}">
+                    <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Logo BooKu" class="logo-image">
+                    <span>BooKu</span>
+                </a>
+            </div>
+
+            <div class="nav-search">
+                <form action="{{ url_for('book_list') }}" method="GET">
+                    <input type="text" name="search" placeholder="Cari buku..." value="{{ request.args.get('search', '') }}">
+                    <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
+                </form>
+            </div>
+
+            <div class="nav-menu">
+                <a href="{{ url_for('index') }}"><i class="fa-solid fa-house"></i>  </a>
+                <a href="{{ url_for('book_list') }}"><i class="fa-solid fa-layer-group"></i></a>
+                <a href="{{ url_for('discussion_forum') }}"><i class="fa-solid fa-comment"></i></a>
+                
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('cart') }}">
+                       <i class="fa-solid fa-cart-shopping"></i><span id="cart-count">0</span>
+                    </a>
+                    <a id="sidebar-toggle-link">
+                    <i class="fa-solid fa-bars" id="sidebar-toggle"></i>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-right-to-bracket"></i> Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-address-card"></i> Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+    
+    <div class="app-layout">
+        
+        {% if session.get('user_id') %}
+        <nav class="sidebar" id="sidebarMenu">
+            <div class="sidebar-user-info">
+                <p>Halo, {{ session.get('username', 'Pengguna') }}</p>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="{{ url_for('my_books') }}"><i class="fa-solid fa-book"></i> Buku Saya</a>
+                <a href="{{ url_for('add_book') }}"><i class="fa-solid fa-plus"></i> Tambah Buku</a>
+                <a href="{{ url_for('wishlist') }}"><i class="fa-solid fa-heart"></i> Wishlist</a>
+                <a href="{{ url_for('my_discussions') }}"><i class="fa-solid fa-file-pen"></i> Diskusi Saya</a>
+                <a href="{{ url_for('orders') }}"><i class="fa-solid fa-box"></i> Pesanan</a>
+                <hr style="border-top: 1px solid var(--border); margin: 10px 0;">
+                <a href="{{ url_for('profile') }}"><i class="fa-solid fa-user"></i> Profil</a>
+                {% if session.get('is_admin') %}
+                    <a href="{{ url_for('admin_dashboard') }}"><i class="fa-solid fa-screwdriver-wrench"></i> Admin Dashboard</a>
+                {% endif %}
+                <a href="{{ url_for('logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+            </div>
+        </nav>
+        {% endif %}
+
+        <div class="app-content-wrapper">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for message in messages %}
+                            <div class="flash-message">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <main class="main-content">
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="footer">
+                <div class="footer-content">
+                    <p>&copy; 2025 BooKu. All rights reserved.</p>
+                </div>
+            </footer>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
