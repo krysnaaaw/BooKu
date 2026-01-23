@@ -972,7 +972,4 @@ def api_cart_count():
     count = CartItem.query.filter_by(cart_id=cart.id).count()
     return jsonify({'count': count})
 
-app = app
-
-if __name__ == '__main__':
-    app.run(debug=True)
+initialize_database()
