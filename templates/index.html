@@ -3,34 +3,1012 @@
 {% block title %}Home - BookStore{% endblock %}
 
 {% block content %}
-<div class="hero-section">
-    <div class="hero-content">
-        <h1>Selamat Datang di BookStore</h1>
-        <p>Temukan buku-buku terbaik untuk koleksi Anda</p>
-        <!-- PERBAIKI: books.book_list -->
-        <a href="{{ url_for('book_list') }}" class="btn btn-primary">Jelajahi Buku</a>
+<!-- Hero Section dengan Carousel -->
+<div class="hero-carousel">
+    <div class="carousel-container">
+        <!-- Carousel Slides -->
+        <div class="carousel-slides">
+            <!-- Slide 1 -->
+            <div class="carousel-slide active" id="slide1">
+                <div class="slide-content">
+                    <h1>Selamat Datang di BookStore</h1>
+                    <p>Temukan buku-buku terbaik untuk koleksi Anda</p>
+                    <a href="{{ url_for('book_list') }}" class="btn btn-primary">Jelajahi Buku</a>
+                </div>
+                <div class="slide-image">
+                    <div class="image-overlay"></div>
+                    <div class="banner-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="fas fa-book-open"></i>
+                        <p>Koleksi Buku Terlengkap</p>
+                    </div>
+                </div>
+            </div>
+
+           <!-- Slide 2 -->
+<div class="carousel-slide" id="slide2">
+    <div class="slide-content">
+        <h1>Diskon Spesial</h1>
+        <p>Dapatkan buku favorit Anda dengan harga terbaik</p>
+        <a href="{{ url_for('book_list') }}" class="btn btn-primary">Lihat Promo</a>
+    </div>
+    <div class="slide-image">
+        <div class="image-overlay"></div>
+        <div class="banner-image">
+            <img src="{{ url_for('static', filename='promo.png') }}" 
+                 alt="Promo Natal Diskon 50%" 
+                 style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+    </div>
+</div>
+            <!-- Slide 3 -->
+            <div class="carousel-slide" id="slide3">
+                <div class="slide-content">
+                    <h1>Gratis Pengiriman</h1>
+                    <p>Bebas ongkir untuk seluruh Indonesia</p>
+                    <a href="{{ url_for('book_list') }}" class="btn btn-primary">Belanja Sekarang</a>
+                </div>
+                <div class="slide-image">
+                    <div class="image-overlay"></div>
+                    <div class="banner-image" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <i class="fas fa-shipping-fast"></i>
+                        <p>Pengiriman Cepat</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carousel Navigation -->
+        <button class="carousel-btn prev-btn" onclick="prevSlide()">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="carousel-btn next-btn" onclick="nextSlide()">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+
+        <!-- Carousel Indicators -->
+        <div class="carousel-indicators">
+            <button class="indicator active" onclick="goToSlide(0)"></button>
+            <button class="indicator" onclick="goToSlide(1)"></button>
+            <button class="indicator" onclick="goToSlide(2)"></button>
+        </div>
     </div>
 </div>
 
+<!-- Featured Books Section -->
 <div class="featured-books">
-    <h2 align="center">Buku Terbaru</h2>
+    <div class="section-header">
+        <h2>Buku Terbaru</h2>
+        <a href="{{ url_for('book_list') }}" class="btn-link">
+            Lihat Semua <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    
+    {% if books %}
     <div class="books-grid">
         {% for book in books %}
         <div class="book-card">
-            {% if book.image %}
-            <img class="book-image" src="{{ url_for('static', filename='uploads/' + book.image) }}" alt="{{ book.title }}">
-            {% else %}
-            <div class="book-placeholder">No Image</div>
-            {% endif %}
+            <div class="book-image-container">
+                {% if book.image %}
+                <img class="book-image" 
+                     src="{{ url_for('static', filename='uploads/' + book.image) }}" 
+                     alt="{{ book.title }}"
+                     onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                {% endif %}
+                <div class="book-placeholder" {% if book.image %}style="display: none;"{% endif %}>
+                    <i class="fas fa-book"></i>
+                    <span>No Image</span>
+                </div>
+                {% if book.stock > 0 %}
+                <div class="book-badge in-stock">
+                    <i class="fas fa-check"></i> Tersedia
+                </div>
+                {% else %}
+                <div class="book-badge out-of-stock">
+                    <i class="fas fa-times"></i> Habis
+                </div>
+                {% endif %}
+            </div>
             <div class="book-info">
-                <h3>{{ book.title }}</h3>
-                <p class="book-author">{{ book.author }}</p>
-                <p class="book-price">Rp {{ "{:,.0f}".format(book.price) }}</p>
-                <!-- PERBAIKI: books.book_detail -->
-                <a href="{{ url_for('book_detail', book_id=book.id) }}" class="btn btn-secondary lihat-detail" align="center">Lihat Detail</a>
+                <h3 class="book-title">{{ book.title[:30] }}{% if book.title|length > 30 %}...{% endif %}</h3>
+                <p class="book-author">
+                    <i class="fas fa-user-pen"></i> {{ book.author[:25] }}{% if book.author|length > 25 %}...{% endif %}
+                </p>
+                <div class="book-category">
+                    <span class="category-tag">{{ book.category.name if book.category else 'Uncategorized' }}</span>
+                </div>
+                <div class="book-price">Rp {{ "{:,.0f}".format(book.price) }}</div>
+                <div class="book-actions">
+                    <a href="{{ url_for('book_detail', book_id=book.id) }}" class="btn btn-secondary btn-view">
+                        <i class="fas fa-eye"></i> Detail
+                    </a>
+                    {% if book.stock > 0 %}
+                    <button class="btn btn-primary btn-cart" onclick="addToCart({{ book.id }})">
+                        <i class="fas fa-shopping-cart"></i> Beli
+                    </button>
+                    {% endif %}
+                </div>
             </div>
         </div>
         {% endfor %}
     </div>
+    {% else %}
+    <div class="no-books">
+        <div class="no-books-icon">
+            <i class="fas fa-book-open"></i>
+        </div>
+        <h3>Belum ada buku tersedia</h3>
+        <p>Silakan tambahkan buku pertama Anda</p>
+    </div>
+    {% endif %}
 </div>
+
+<!-- Features Section -->
+<div class="features-section">
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-shipping-fast"></i>
+            </div>
+            <div class="feature-content">
+                <h3>Gratis Pengiriman</h3>
+                <p>Bebas ongkir ke seluruh Indonesia dengan pembelian minimal Rp 100.000</p>
+            </div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <div class="feature-content">
+                <h3>Garansi 100%</h3>
+                <p>Buku original dengan kualitas terjamin dan garansi uang kembali</p>
+            </div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-headset"></i>
+            </div>
+            <div class="feature-content">
+                <h3>Bantuan 24/7</h3>
+                <p>Customer service siap membantu Anda kapan saja</p>
+            </div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">
+                <i class="fas fa-tags"></i>
+            </div>
+            <div class="feature-content">
+                <h3>Harga Terbaik</h3>
+                <p>Harga kompetitif dengan kualitas premium</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Categories Section -->
+<div class="categories-section">
+    <div class="section-header">
+        <h2>Kategori Buku</h2>
+    </div>
+    <div class="categories-grid">
+        <a href="{{ url_for('book_list') }}?category=Fiksi" class="category-card">
+            <div class="category-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <i class="fas fa-book"></i>
+            </div>
+            <h3>Fiksi</h3>
+            <p>Novel & Cerita Rekaan</p>
+        </a>
+        <a href="{{ url_for('book_list') }}?category=Non-Fiksi" class="category-card">
+            <div class="category-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <i class="fas fa-file-alt"></i>
+            </div>
+            <h3>Non-Fiksi</h3>
+            <p>Berdasarkan Fakta</p>
+        </a>
+        <a href="{{ url_for('book_list') }}?category=Sains" class="category-card">
+            <div class="category-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <i class="fas fa-flask"></i>
+            </div>
+            <h3>Sains</h3>
+            <p>Ilmu Pengetahuan</p>
+        </a>
+        <a href="{{ url_for('book_list') }}?category=Bisnis" class="category-card">
+            <div class="category-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <h3>Bisnis</h3>
+            <p>Entrepreneurship</p>
+        </a>
+    </div>
+</div>
+
+<script>
+// Carousel Functionality
+let currentSlide = 0;
+const slides = document.querySelectorAll('.carousel-slide');
+const indicators = document.querySelectorAll('.indicator');
+const totalSlides = slides.length;
+
+function showSlide(index) {
+    // Hide all slides
+    slides.forEach(slide => slide.classList.remove('active'));
+    indicators.forEach(indicator => indicator.classList.remove('active'));
+    
+    // Show current slide
+    slides[index].classList.add('active');
+    indicators[index].classList.add('active');
+    currentSlide = index;
+}
+
+function nextSlide() {
+    currentSlide = (currentSlide + 1) % totalSlides;
+    showSlide(currentSlide);
+}
+
+function prevSlide() {
+    currentSlide = (currentSlide - 1 + totalSlides) % totalSlides;
+    showSlide(currentSlide);
+}
+
+function goToSlide(index) {
+    showSlide(index);
+}
+
+// Auto slide every 5 seconds
+let slideInterval = setInterval(nextSlide, 5000);
+
+// Pause auto slide on hover
+const carousel = document.querySelector('.carousel-container');
+carousel.addEventListener('mouseenter', () => clearInterval(slideInterval));
+carousel.addEventListener('mouseleave', () => {
+    slideInterval = setInterval(nextSlide, 5000);
+});
+
+// Initialize first slide
+showSlide(0);
+
+// Add to cart function
+function addToCart(bookId) {
+    if (!{{ 'true' if session.get('user_id') else 'false' }}) {
+        alert('Silakan login terlebih dahulu untuk menambahkan ke keranjang');
+        window.location.href = "{{ url_for('login') }}";
+        return;
+    }
+    
+    fetch('/add_to_cart', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            book_id: bookId,
+            quantity: 1
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Buku berhasil ditambahkan ke keranjang!', 'success');
+        } else {
+            showNotification(data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Terjadi kesalahan', 'error');
+    });
+}
+
+// Notification function
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.innerHTML = `
+        <div class="notification-content">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => notification.classList.add('show'), 100);
+    
+    setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+</script>
+
+<style>
+/* Carousel Styles */
+.hero-carousel {
+    width: 100%;
+    height: 500px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 15px;
+    margin-bottom: 50px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.carousel-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.carousel-slides {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.carousel-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+.carousel-slide.active {
+    opacity: 1;
+}
+
+.slide-content {
+    flex: 1;
+    padding: 50px;
+    color: white;
+    z-index: 2;
+    max-width: 600px;
+}
+
+.slide-content h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    margin-bottom: 20px;
+    line-height: 1.2;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.slide-content p {
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+    opacity: 0.9;
+}
+
+.slide-content .btn-primary {
+    padding: 15px 35px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    border: none;
+    box-shadow: 0 5px 20px rgba(59, 130, 246, 0.4);
+    transition: all 0.3s;
+}
+
+.slide-content .btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.5);
+}
+
+.slide-image {
+    flex: 1;
+    height: 100%;
+    position: relative;
+}
+
+.image-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(30, 41, 59, 0.9) 0%, rgba(30, 41, 59, 0.7) 50%, rgba(30, 41, 59, 0) 100%);
+}
+
+.banner-image {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.banner-image i {
+    font-size: 8rem;
+    margin-bottom: 20px;
+    opacity: 0.8;
+}
+
+.banner-image p {
+    font-size: 1.5rem;
+    font-weight: 600;
+    text-align: center;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Carousel Navigation */
+.carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    z-index: 10;
+}
+
+.carousel-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.prev-btn {
+    left: 20px;
+}
+
+.next-btn {
+    right: 20px;
+}
+
+/* Carousel Indicators */
+.carousel-indicators {
+    position: absolute;
+    bottom: 20px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 10;
+}
+
+.indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.indicator.active {
+    background: white;
+    transform: scale(1.3);
+}
+
+.indicator:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+/* Featured Books */
+.featured-books {
+    margin-bottom: 60px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.section-header h2 {
+    font-size: 2rem;
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.btn-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: color 0.3s;
+}
+
+.btn-link:hover {
+    color: #1d4ed8;
+}
+
+.btn-link i {
+    font-size: 0.9rem;
+    transition: transform 0.3s;
+}
+
+.btn-link:hover i {
+    transform: translateX(5px);
+}
+
+/* Books Grid */
+.books-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 30px;
+}
+
+.book-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border: 1px solid #e2e8f0;
+}
+
+.book-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+    border-color: #3b82f6;
+}
+
+.book-image-container {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    overflow: hidden;
+    background: #f8fafc;
+}
+
+.book-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s;
+}
+
+.book-card:hover .book-image {
+    transform: scale(1.05);
+}
+
+.book-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.book-placeholder i {
+    font-size: 3rem;
+    margin-bottom: 10px;
+    opacity: 0.8;
+}
+
+.book-placeholder span {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.book-badge {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.book-badge.in-stock {
+    background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    color: white;
+}
+
+.book-badge.out-of-stock {
+    background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+    color: white;
+}
+
+.book-info {
+    padding: 20px;
+}
+
+.book-title {
+    font-size: 1.2rem;
+    color: #1e293b;
+    margin-bottom: 8px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.book-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+}
+
+.book-author i {
+    color: #3b82f6;
+    font-size: 0.9rem;
+}
+
+.book-category {
+    margin-bottom: 10px;
+}
+
+.category-tag {
+    display: inline-block;
+    padding: 4px 10px;
+    background: #f0f9ff;
+    color: #3b82f6;
+    border-radius: 15px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.book-price {
+    color: #3b82f6;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.book-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-view, .btn-cart {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: all 0.3s;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.btn-view {
+    background: white;
+    color: #3b82f6;
+    border: 2px solid #3b82f6;
+}
+
+.btn-view:hover {
+    background: #3b82f6;
+    color: white;
+}
+
+.btn-cart {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: white;
+}
+
+.btn-cart:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    transform: translateY(-2px);
+}
+
+/* No Books */
+.no-books {
+    text-align: center;
+    padding: 50px 20px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+}
+
+.no-books-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: #3b82f6;
+    font-size: 2.5rem;
+}
+
+.no-books h3 {
+    color: #1e293b;
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+}
+
+.no-books p {
+    color: #64748b;
+    font-size: 1rem;
+}
+
+/* Features Section */
+.features-section {
+    margin-bottom: 60px;
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 25px;
+}
+
+.feature-card {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+    transition: all 0.3s;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    border-color: #3b82f6;
+}
+
+.feature-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.feature-content h3 {
+    color: #1e293b;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.feature-content p {
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Categories Section */
+.categories-section {
+    margin-bottom: 60px;
+}
+
+.categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 25px;
+}
+
+.category-card {
+    text-align: center;
+    padding: 30px 20px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+}
+
+.category-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+    border-color: #3b82f6;
+}
+
+.category-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: white;
+    font-size: 2rem;
+}
+
+.category-card h3 {
+    color: #1e293b;
+    font-size: 1.3rem;
+    margin-bottom: 10px;
+    font-weight: 600;
+}
+
+.category-card p {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+/* Notifications */
+.notification {
+    position: fixed;
+    top: 30px;
+    right: 30px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+    padding: 20px 25px;
+    transform: translateX(400px);
+    transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    z-index: 10000;
+    max-width: 350px;
+}
+
+.notification.show {
+    transform: translateX(0);
+}
+
+.notification-content {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.notification i {
+    font-size: 1.5rem;
+}
+
+.notification-success {
+    border-left: 5px solid #10b981;
+}
+
+.notification-success i {
+    color: #10b981;
+}
+
+.notification-error {
+    border-left: 5px solid #ef4444;
+}
+
+.notification-error i {
+    color: #ef4444;
+}
+
+.notification span {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .hero-carousel {
+        height: 400px;
+    }
+    
+    .slide-content h1 {
+        font-size: 2.5rem;
+    }
+    
+    .banner-image i {
+        font-size: 6rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .hero-carousel {
+        height: 350px;
+        margin-bottom: 30px;
+    }
+    
+    .carousel-slide {
+        flex-direction: column;
+    }
+    
+    .slide-content {
+        padding: 30px;
+        text-align: center;
+        max-width: 100%;
+    }
+    
+    .slide-content h1 {
+        font-size: 2rem;
+    }
+    
+    .slide-content p {
+        font-size: 1rem;
+    }
+    
+    .slide-image {
+        display: none;
+    }
+    
+    .carousel-btn {
+        width: 50px;
+        height: 50px;
+        font-size: 1.2rem;
+    }
+    
+    .books-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .features-grid,
+    .categories-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .hero-carousel {
+        height: 300px;
+    }
+    
+    .slide-content h1 {
+        font-size: 1.8rem;
+    }
+    
+    .carousel-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+    }
+    
+    .books-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .features-grid,
+    .categories-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .book-actions {
+        flex-direction: column;
+    }
+}
+</style>
 {% endblock %}

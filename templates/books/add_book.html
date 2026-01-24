@@ -1,54 +1,1204 @@
 {% extends "base.html" %}
 
-{% block title %}Tambah Buku - Toko Buku Online{% endblock %}
+{% block title %}Tambah Buku Baru - BooKu{% endblock %}
 
 {% block content %}
 <div class="container">
-    <div class="auth-container">
-        <h2 align="center">Tambah Buku Baru</h2>
-        <form method="POST" action="{{ url_for('add_book') }}" enctype="multipart/form-data" class="input-buku">
-            <div class="form-group lebar-full">
-                <label for="title">Judul Buku</label>
-                <input type="text" class="form-control" id="title" name="title" required>
+    <!-- Breadcrumb Navigation -->
+    <div class="breadcrumb">
+        <a href="{{ url_for('index') }}">Beranda</a>
+        <i class="fas fa-chevron-right"></i>
+        <a href="{{ url_for('my_books') }}">Buku Saya</a>
+        <i class="fas fa-chevron-right"></i>
+        <span>Tambah Buku</span>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="header-content">
+            <div class="header-icon">
+                <i class="fas fa-plus-circle"></i>
             </div>
-            
-            <div class="form-group lebar-full">
-                <label for="author">Penulis</label>
-                <input type="text" class="form-control" id="author" name="author" required>
+            <div class="header-text">
+                <h1>Tambah Buku Baru</h1>
+                <p class="subtitle">Tambahkan buku baru ke koleksi Anda</p>
             </div>
-            
-            <div class="form-group lebar-full">
-                <label for="category_id">Kategori</label>
-                <select class="form-control" id="category_id" name="category_id" required>
-                    <option value="">Pilih Kategori</option>
-                    {% for category in categories %}
-                    <option value="{{ category.id }}">{{ category.name }}</option>
-                    {% endfor %}
-                </select>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('my_books') }}" class="btn btn-back">
+                <i class="fas fa-arrow-left"></i>
+                <span>Kembali ke Buku Saya</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="alert-container">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                {{ message }}
             </div>
-            
-            <div class="form-group lebar-full">
-                <label for="price">Harga (Rp)</label>
-                <input type="number" class="form-control" id="price" name="price" step="0.01" required>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Form -->
+    <div class="form-wrapper">
+        <form method="POST" action="{{ url_for('add_book') }}" enctype="multipart/form-data" id="addBookForm">
+            <div class="form-layout">
+                <!-- Left Column: Form Inputs -->
+                <div class="form-left">
+                    <!-- Basic Information -->
+                    <div class="form-card">
+                        <div class="card-header">
+                            <i class="fas fa-info-circle"></i>
+                            <h3>Informasi Buku</h3>
+                        </div>
+                        <div class="card-body">
+                            <!-- Title -->
+                            <div class="form-group">
+                                <label for="title" class="form-label">
+                                    <i class="fas fa-book"></i>
+                                    Judul Buku *
+                                </label>
+                                <input type="text" 
+                                       id="title" 
+                                       name="title" 
+                                       class="form-input"
+                                       required
+                                       placeholder="Masukkan judul buku"
+                                       value="{{ request.form.title if request.form else '' }}">
+                            </div>
+
+                            <!-- Author -->
+                            <div class="form-group">
+                                <label for="author" class="form-label">
+                                    <i class="fas fa-user-pen"></i>
+                                    Penulis *
+                                </label>
+                                <input type="text" 
+                                       id="author" 
+                                       name="author" 
+                                       class="form-input"
+                                       required
+                                       placeholder="Masukkan nama penulis"
+                                       value="{{ request.form.author if request.form else '' }}">
+                            </div>
+
+                            <!-- Category -->
+                            <div class="form-group">
+                                <label for="category_id" class="form-label">
+                                    <i class="fas fa-tag"></i>
+                                    Kategori *
+                                </label>
+                                <select id="category_id" 
+                                        name="category_id" 
+                                        class="form-select"
+                                        required>
+                                    <option value="">Pilih Kategori</option>
+                                    {% for category in categories %}
+                                    <option value="{{ category.id }}" 
+                                            {% if request.form and request.form.category_id|int == category.id %}selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Price & Stock -->
+                    <div class="form-card">
+                        <div class="card-header">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <h3>Harga & Stok</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-row">
+                                <!-- Price -->
+                                <div class="form-group half">
+                                    <label for="price" class="form-label">
+                                        <i class="fas fa-tag"></i>
+                                        Harga (Rp) *
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-icon">Rp</span>
+                                        <input type="number" 
+                                               id="price" 
+                                               name="price" 
+                                               class="form-input"
+                                               required
+                                               min="0"
+                                               step="1000"
+                                               placeholder="100000"
+                                               value="{{ request.form.price if request.form else '' }}">
+                                    </div>
+                                </div>
+
+                                <!-- Stock -->
+                                <div class="form-group half">
+                                    <label for="stock" class="form-label">
+                                        <i class="fas fa-box"></i>
+                                        Stok *
+                                    </label>
+                                    <input type="number" 
+                                           id="stock" 
+                                           name="stock" 
+                                           class="form-input"
+                                           required
+                                           min="0"
+                                           placeholder="10"
+                                           value="{{ request.form.stock if request.form else '' }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="form-card">
+                        <div class="card-header">
+                            <i class="fas fa-align-left"></i>
+                            <h3>Deskripsi Buku</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group full">
+                                <label for="description" class="form-label">
+                                    <i class="fas fa-file-alt"></i>
+                                    Deskripsi Buku
+                                </label>
+                                <div class="form-hint">
+                                    <i class="fas fa-lightbulb"></i>
+                                    <span>Gunakan tanda "-" untuk membuat poin-poin terpisah</span>
+                                </div>
+                                <textarea id="description" 
+                                          name="description" 
+                                          class="form-textarea"
+                                          rows="6"
+                                          placeholder="Contoh:&#10;Judul buku - Penulis - Tahun terbit - Deskripsi singkat&#10;atau deskripsi lengkap tentang buku ini">{{ request.form.description if request.form else '' }}</textarea>
+                                <div class="char-counter">
+                                    <span id="charCount">0</span> karakter
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Image -->
+                <div class="form-right">
+                    <!-- Image Upload Card -->
+                    <div class="form-card">
+                        <div class="card-header">
+                            <i class="fas fa-image"></i>
+                            <h3>Cover Buku</h3>
+                        </div>
+                        <div class="card-body">
+                            <!-- Image Preview -->
+                            <div class="image-section">
+                                <h4 class="section-title">Preview Cover</h4>
+                                <div class="image-preview" id="imagePreviewArea">
+                                    <div class="no-image" id="noImage">
+                                        <div class="no-image-icon">
+                                            <i class="fas fa-camera"></i>
+                                        </div>
+                                        <p>Belum ada gambar cover</p>
+                                        <small>Unggah gambar untuk menampilkan preview</small>
+                                    </div>
+                                    <div class="preview-image" id="previewImage" style="display: none;">
+                                        <img id="imagePreview" alt="Preview">
+                                    </div>
+                                </div>
+
+                                <!-- Upload Section -->
+                                <div class="upload-section">
+                                    <h4 class="section-title">Unggah Gambar Cover *</h4>
+                                    
+                                    <div class="upload-area" id="dropArea">
+                                        <div class="upload-icon">
+                                            <i class="fas fa-cloud-upload-alt"></i>
+                                        </div>
+                                        <div class="upload-text">
+                                            <p>Drag & drop file gambar di sini</p>
+                                            <small>atau</small>
+                                            <button type="button" class="btn-select" onclick="document.getElementById('imageInput').click()">
+                                                Pilih File
+                                            </button>
+                                        </div>
+                                        <input type="file" 
+                                               id="imageInput" 
+                                               name="image" 
+                                               accept="image/*"
+                                               style="display: none;"
+                                               onchange="handleImageSelect(event)"
+                                               required>
+                                    </div>
+
+                                    <!-- File Info -->
+                                    <div class="file-info" id="fileInfo" style="display: none;">
+                                        <div class="file-details">
+                                            <i class="fas fa-file-image"></i>
+                                            <div class="file-name" id="fileName"></div>
+                                            <button type="button" class="btn-remove" onclick="removeImage()">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Upload Hints -->
+                                    <div class="upload-hints">
+                                        <div class="hint-item">
+                                            <i class="fas fa-info-circle"></i>
+                                            <span>Format: JPG, PNG, GIF</span>
+                                        </div>
+                                        <div class="hint-item">
+                                            <i class="fas fa-expand-alt"></i>
+                                            <span>Ukuran maks: 5MB</span>
+                                        </div>
+                                        <div class="hint-item">
+                                            <i class="fas fa-camera"></i>
+                                            <span>Rasio disarankan: 3:4</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Help Tips -->
+                    <div class="form-card help-card">
+                        <div class="card-header">
+                            <i class="fas fa-question-circle"></i>
+                            <h3>Tips Upload</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="tip-item">
+                                <div class="tip-icon">
+                                    <i class="fas fa-ruler-combined"></i>
+                                </div>
+                                <div class="tip-content">
+                                    <h4>Ukuran Optimal</h4>
+                                    <p>Gunakan gambar minimal 600x800 piksel</p>
+                                </div>
+                            </div>
+                            <div class="tip-item">
+                                <div class="tip-icon">
+                                    <i class="fas fa-file-upload"></i>
+                                </div>
+                                <div class="tip-content">
+                                    <h4>Format File</h4>
+                                    <p>Format JPG dengan kualitas tinggi</p>
+                                </div>
+                            </div>
+                            <div class="tip-item">
+                                <div class="tip-icon">
+                                    <i class="fas fa-eye"></i>
+                                </div>
+                                <div class="tip-content">
+                                    <h4>Preview Otomatis</h4>
+                                    <p>Gambar akan langsung muncul di preview</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            
-            <div class="form-group lebar-full">
-                <label for="stock">Stok</label>
-                <input type="number" class="form-control" id="stock" name="stock" required>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary btn-save">
+                        <i class="fas fa-save"></i>
+                        <span>Simpan Buku</span>
+                    </button>
+                    
+                    <a href="{{ url_for('my_books') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i>
+                        <span>Batal</span>
+                    </a>
+                </div>
+                
+                <div class="form-note">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>Kolom dengan tanda * wajib diisi</span>
+                </div>
             </div>
-            
-            <div class="form-group lebar-full">
-                <label for="description">Deskripsi</label>
-                <textarea class="form-control" id="description" name="description" rows="4"></textarea>
-            </div>
-            
-            <div class="form-group lebar-full">
-                <label for="image">Gambar Buku</label>
-                <input type="file" class="form-control" id="image" name="image" accept="image/*">
-            </div>
-            
-            <button type="submit" class="btn btn-primary" style="width: 100%;">Tambah Buku</button>
         </form>
     </div>
 </div>
+
+<script>
+// Handle image selection
+function handleImageSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    // Validate file type
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif'];
+    if (!validTypes.includes(file.type)) {
+        alert('Format file tidak didukung. Harap pilih file gambar (JPG, PNG, GIF)');
+        event.target.value = '';
+        return;
+    }
+    
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+        alert('Ukuran file terlalu besar. Maksimal 5MB');
+        event.target.value = '';
+        return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        // Show preview
+        const preview = document.getElementById('imagePreview');
+        const previewDiv = document.getElementById('previewImage');
+        const noImage = document.getElementById('noImage');
+        
+        if (preview) {
+            preview.src = e.target.result;
+            previewDiv.style.display = 'block';
+        }
+        
+        if (noImage) {
+            noImage.style.display = 'none';
+        }
+        
+        // Show file info
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        if (fileInfo && fileName) {
+            fileName.textContent = file.name;
+            fileInfo.style.display = 'block';
+        }
+    };
+    
+    reader.readAsDataURL(file);
+}
+
+// Remove selected image
+function removeImage() {
+    const fileInput = document.getElementById('imageInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const previewDiv = document.getElementById('previewImage');
+    const noImage = document.getElementById('noImage');
+    
+    // Reset everything
+    fileInput.value = '';
+    
+    if (fileInfo) {
+        fileInfo.style.display = 'none';
+    }
+    
+    if (previewDiv) {
+        previewDiv.style.display = 'none';
+    }
+    
+    if (noImage) {
+        noImage.style.display = 'block';
+    }
+}
+
+// Character counter
+document.addEventListener('DOMContentLoaded', function() {
+    const descriptionTextarea = document.getElementById('description');
+    const charCountSpan = document.getElementById('charCount');
+    
+    if (descriptionTextarea && charCountSpan) {
+        // Initial count
+        charCountSpan.textContent = descriptionTextarea.value.length;
+        
+        // Update on input
+        descriptionTextarea.addEventListener('input', function() {
+            charCountSpan.textContent = this.value.length;
+        });
+    }
+    
+    // Drag and drop functionality
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('imageInput');
+    
+    if (dropArea && fileInput) {
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        // Highlight drop area
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropArea.classList.add('highlight');
+        }
+        
+        function unhighlight() {
+            dropArea.classList.remove('highlight');
+        }
+        
+        // Handle dropped files
+        dropArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            
+            if (files.length > 0) {
+                fileInput.files = files;
+                
+                // Trigger change event
+                const event = new Event('change', { bubbles: true });
+                fileInput.dispatchEvent(event);
+            }
+        }
+    }
+    
+    // Form validation
+    const form = document.getElementById('addBookForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('imageInput');
+            if (!fileInput.files.length) {
+                e.preventDefault();
+                alert('Silakan pilih gambar cover untuk buku');
+                return false;
+            }
+            
+            // Validate other required fields
+            const requiredFields = ['title', 'author', 'category_id', 'price', 'stock'];
+            for (const fieldName of requiredFields) {
+                const field = document.getElementById(fieldName);
+                if (field && !field.value.trim()) {
+                    e.preventDefault();
+                    alert(`Silakan isi field ${field.previousElementSibling?.textContent || fieldName}`);
+                    field.focus();
+                    return false;
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+/* Base Styles */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* Breadcrumb */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 25px;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    color: #64748b;
+}
+
+.breadcrumb a {
+    color: #3b82f6;
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+.breadcrumb a:hover {
+    color: #1d4ed8;
+    text-decoration: underline;
+}
+
+.breadcrumb i {
+    font-size: 0.8rem;
+}
+
+/* Page Header */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    background: white;
+    padding: 25px 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+}
+
+.header-text h1 {
+    color: #1e293b;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    color: #64748b;
+    font-size: 15px;
+    margin: 0;
+}
+
+.header-actions .btn-back {
+    padding: 12px 24px;
+    background: white;
+    border: 2px solid #3b82f6;
+    color: #3b82f6;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+}
+
+.header-actions .btn-back:hover {
+    background: #3b82f6;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* Alerts */
+.alert-container {
+    margin-bottom: 25px;
+}
+
+.alert {
+    padding: 15px 20px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.alert-success {
+    background: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.alert-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.alert i {
+    font-size: 18px;
+}
+
+/* Form Wrapper */
+.form-wrapper {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+#addBookForm {
+    padding: 30px;
+}
+
+/* Form Layout */
+.form-layout {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+/* Form Cards */
+.form-card {
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 25px;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: white;
+    padding: 18px 25px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 12px 12px 0 0;
+}
+
+.card-header i {
+    font-size: 20px;
+}
+
+.card-header h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.card-body {
+    padding: 25px;
+}
+
+/* Form Groups */
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group.half {
+    width: calc(50% - 10px);
+}
+
+.form-group.full {
+    width: 100%;
+}
+
+.form-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 15px;
+}
+
+/* Form Labels */
+.form-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #475569;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-label i {
+    color: #3b82f6;
+    font-size: 16px;
+}
+
+/* Form Inputs */
+.form-input,
+.form-select,
+.form-textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+    background: white;
+    transition: all 0.3s;
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+    color: #94a3b8;
+}
+
+/* Input Group for Price */
+.input-group {
+    display: flex;
+}
+
+.input-icon {
+    background: #f1f5f9;
+    border: 2px solid #e2e8f0;
+    border-right: none;
+    border-radius: 8px 0 0 8px;
+    padding: 0 15px;
+    display: flex;
+    align-items: center;
+    color: #475569;
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.input-group .form-input {
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+}
+
+/* Form Hint */
+.form-hint {
+    background: #f0f9ff;
+    border: 1px dashed #0ea5e9;
+    border-radius: 6px;
+    padding: 10px 15px;
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #0369a1;
+    font-size: 13px;
+}
+
+.form-hint i {
+    color: #0ea5e9;
+}
+
+/* Textarea */
+.form-textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.6;
+}
+
+.char-counter {
+    text-align: right;
+    margin-top: 8px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Image Section */
+.image-section {
+    margin-bottom: 20px;
+}
+
+.section-title {
+    color: #475569;
+    font-size: 16px;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.image-preview {
+    width: 100%;
+    height: 250px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    margin-bottom: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.no-image {
+    text-align: center;
+    padding: 20px;
+}
+
+.no-image-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 15px;
+    color: #0ea5e9;
+    font-size: 24px;
+}
+
+.no-image p {
+    color: #475569;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.no-image small {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.preview-image {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-image img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+/* Upload Area */
+.upload-area {
+    border: 2px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 30px 20px;
+    text-align: center;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 15px;
+}
+
+.upload-area.highlight {
+    border-color: #3b82f6;
+    background: #f0f9ff;
+}
+
+.upload-icon {
+    font-size: 40px;
+    color: #94a3b8;
+    margin-bottom: 15px;
+    transition: all 0.3s;
+}
+
+.upload-area:hover .upload-icon {
+    color: #3b82f6;
+    transform: translateY(-5px);
+}
+
+.upload-text p {
+    color: #64748b;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.upload-text small {
+    color: #94a3b8;
+    display: block;
+    margin-bottom: 10px;
+    font-size: 12px;
+}
+
+.btn-select {
+    padding: 8px 20px;
+    background: white;
+    border: 2px solid #3b82f6;
+    color: #3b82f6;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-select:hover {
+    background: #3b82f6;
+    color: white;
+}
+
+/* File Info */
+.file-info {
+    background: white;
+    border: 2px solid #10b981;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-top: 10px;
+}
+
+.file-details {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.file-details i {
+    color: #10b981;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.file-name {
+    flex: 1;
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.btn-remove {
+    background: none;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 5px;
+    transition: all 0.3s;
+    flex-shrink: 0;
+}
+
+.btn-remove:hover {
+    background: #fef2f2;
+    transform: rotate(90deg);
+}
+
+/* Upload Hints */
+.upload-hints {
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 20px;
+}
+
+.hint-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    color: #475569;
+    font-size: 13px;
+}
+
+.hint-item:last-child {
+    margin-bottom: 0;
+}
+
+.hint-item i {
+    color: #64748b;
+    font-size: 14px;
+    min-width: 20px;
+}
+
+/* Help Card */
+.help-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1px solid #bae6fd;
+}
+
+.tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    transition: all 0.3s;
+}
+
+.tip-item:last-child {
+    margin-bottom: 0;
+}
+
+.tip-item:hover {
+    transform: translateX(5px);
+    border-color: #0ea5e9;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.tip-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.tip-content h4 {
+    color: #1e293b;
+    font-size: 15px;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+
+.tip-content p {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* Form Actions */
+.form-actions {
+    margin-top: 30px;
+    padding-top: 25px;
+    border-top: 2px solid #e2e8f0;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px 25px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    min-width: 160px;
+}
+
+.btn i {
+    font-size: 18px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border: none;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+}
+
+.btn-secondary {
+    background: white;
+    color: #3b82f6;
+    border: 2px solid #3b82f6;
+}
+
+.btn-secondary:hover {
+    background: #3b82f6;
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.btn-save {
+    min-width: 200px;
+}
+
+/* Form Note */
+.form-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ef4444;
+    font-size: 14px;
+    padding: 12px 15px;
+    background: #fef2f2;
+    border-radius: 8px;
+    border: 1px solid #fecaca;
+}
+
+.form-note i {
+    font-size: 16px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .form-layout {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 15px;
+    }
+    
+    .page-header {
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+        padding: 20px;
+    }
+    
+    .header-content {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .breadcrumb {
+        flex-wrap: wrap;
+        padding: 12px 15px;
+    }
+    
+    #addBookForm {
+        padding: 20px;
+    }
+    
+    .form-row {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .form-group.half {
+        width: 100%;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .btn {
+        width: 100%;
+        min-width: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .card-body {
+        padding: 20px 15px;
+    }
+    
+    .card-header {
+        padding: 15px 20px;
+    }
+    
+    .upload-area {
+        padding: 20px 15px;
+    }
+    
+    .image-preview {
+        height: 200px;
+    }
+}
+</style>
 {% endblock %}
