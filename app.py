@@ -27,6 +27,8 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 db = SQLAlchemy(app)
 
+from models import *
+
 # ===== INITIALIZATION =====
 def initialize_database():
     """Initialize database with default data"""
