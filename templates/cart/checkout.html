@@ -22,152 +22,165 @@
         </div>
     </div>
     
-    <div class="checkout-layout">
-        <!-- Order Summary -->
-        <div class="checkout-summary">
-            <div class="summary-header">
-                <h3>Ringkasan Pesanan</h3>
-                <span class="item-count">{{ cart_items|length }} item</span>
-            </div>
-            <div class="order-items">
-                {% for item in cart_items %}
-                <div class="order-item">
-                    <div class="item-image">
-                        <div class="book-cover-placeholder">
-                            <i class="fas fa-book"></i>
+    <!-- FORM TAG DI SINI - PERBAIKI ACTION -->
+    <form method="POST" action="{{ url_for('process_checkout') }}" id="checkoutForm">
+        <div class="checkout-layout">
+            <!-- Order Summary -->
+            <div class="checkout-summary">
+                <div class="summary-header">
+                    <h3>Ringkasan Pesanan</h3>
+                    <span class="item-count">{{ cart_items|length }} item</span>
+                </div>
+                <div class="order-items">
+                    {% for item in cart_items %}
+                    <div class="order-item">
+                        <div class="item-image">
+                            <div class="book-cover-placeholder">
+                                {% if item.Book.image %}
+                                <img src="{{ url_for('static', filename='uploads/' + item.Book.image) }}" 
+                                     alt="{{ item.Book.title }}"
+                                     style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;">
+                                {% else %}
+                                <i class="fas fa-book"></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="item-info">
+                            <h4>{{ item.Book.title }}</h4>
+                            <p class="author">Oleh {{ item.Book.author }}</p>
+                            <div class="item-details">
+                                <span class="quantity">Qty: {{ item.CartItem.quantity }}</span>
+                                <span class="price">Rp {{ "{:,.0f}".format(item.Book.price) }}</span>
+                            </div>
+                        </div>
+                        <div class="item-total">
+                            Rp {{ "{:,.0f}".format(item.Book.price * item.CartItem.quantity) }}
                         </div>
                     </div>
-                    <div class="item-info">
-                        <h4>{{ item.Book.title }}</h4>
-                        <p class="author">Oleh {{ item.Book.author }}</p>
-                        <div class="item-details">
-                            <span class="quantity">Qty: {{ item.CartItem.quantity }}</span>
-                            <span class="price">Rp {{ "{:,.0f}".format(item.Book.price) }}</span>
-                        </div>
-                    </div>
-                    <div class="item-total">
-                        Rp {{ "{:,.0f}".format(item.Book.price * item.CartItem.quantity) }}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-            
-            <div class="order-total">
-                <div class="total-line">
-                    <span>Subtotal</span>
-                    <span>Rp {{ "{:,.0f}".format(total) }}</span>
-                </div>
-                <div class="total-line">
-                    <span>Pengiriman</span>
-                    <span>Gratis</span>
-                </div>
-                <div class="total-final">
-                    <span>Total</span>
-                    <span class="total-amount">Rp {{ "{:,.0f}".format(total) }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Checkout Form -->
-        <div class="checkout-form">
-            <div class="form-section">
-                <h3 class="section-title">
-                    <i class="fas fa-truck"></i>
-                    Informasi Pengiriman
-                </h3>
-                <div class="form-group">
-                    <label for="shipping_address">Alamat Pengiriman</label>
-                    <textarea class="form-control" id="shipping_address" name="shipping_address" rows="4" required placeholder="Masukkan alamat lengkap pengiriman"></textarea>
-                </div>
-            </div>
-            
-            <div class="form-section">
-                <h3 class="section-title">
-                    <i class="fas fa-credit-card"></i>
-                    Metode Pembayaran
-                </h3>
-                <div class="form-group">
-                    <label for="payment_method">Pilih Metode Pembayaran</label>
-                    <select class="form-control" id="payment_method" name="payment_method" required>
-                        <option value="">Pilih Metode Pembayaran</option>
-                        <option value="transfer_bank">Transfer Bank</option>
-                        <option value="credit_card">Kartu Kredit</option>
-                        <option value="debit_card">Kartu Debit</option>
-                        <option value="e_wallet">E-Wallet (OVO, Gopay, Dana)</option>
-                        <option value="cod">Cash on Delivery (COD)</option>
-                    </select>
+                    {% endfor %}
                 </div>
                 
-                <div class="payment-instruction" id="payment_instruction" style="display: none;">
-                    <div class="instruction-header">
-                        <h4>Instruksi Pembayaran:</h4>
+                <div class="order-total">
+                    <div class="total-line">
+                        <span>Subtotal</span>
+                        <span>Rp {{ "{:,.0f}".format(total) }}</span>
                     </div>
-                    <div id="bank_instruction" style="display: none;">
-                        <div class="instruction-content">
-                            <div class="instruction-icon">
-                                <i class="fas fa-university"></i>
-                            </div>
-                            <div class="instruction-text">
-                                <p>Silakan transfer ke:</p>
-                                <p class="bank-details"><strong>Bank BCA: 123-456-7890 (Toko Buku Online)</strong></p>
-                                <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
-                            </div>
-                        </div>
+                    <div class="total-line">
+                        <span>Pengiriman</span>
+                        <span>Gratis</span>
                     </div>
-                    <div id="ewallet_instruction" style="display: none;">
-                        <div class="instruction-content">
-                            <div class="instruction-icon">
-                                <i class="fas fa-mobile-alt"></i>
-                            </div>
-                            <div class="instruction-text">
-                                <p>Silakan bayar menggunakan e-wallet favorit Anda</p>
-                                <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
-                            </div>
-                        </div>
+                    <div class="total-final">
+                        <span>Total</span>
+                        <span class="total-amount">Rp {{ "{:,.0f}".format(total) }}</span>
                     </div>
-                    <div id="cod_instruction" style="display: none;">
-                        <div class="instruction-content">
-                            <div class="instruction-icon">
-                                <i class="fas fa-money-bill-wave"></i>
-                            </div>
-                            <div class="instruction-text">
-                                <p>Bayar ketika pesanan sampai di alamat Anda</p>
-                                <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="form-section">
-                <h3 class="section-title">
-                    <i class="fas fa-sticky-note"></i>
-                    Catatan Tambahan
-                </h3>
-                <div class="form-group">
-                    <label for="notes">Catatan (Opsional)</label>
-                    <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Catatan untuk penjual..."></textarea>
                 </div>
             </div>
 
-            <div class="checkout-actions">
-                <a href="{{ url_for('cart') }}" class="btn btn-outline">
-                    <i class="fas fa-arrow-left"></i>
-                    Kembali ke Keranjang
-                </a>
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-shopping-bag"></i>
-                    Buat Pesanan
-                </button>
+            <!-- Checkout Form -->
+            <div class="checkout-form">
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-truck"></i>
+                        Informasi Pengiriman
+                    </h3>
+                    <div class="form-group">
+                        <label for="shipping_address">Alamat Pengiriman *</label>
+                        <textarea class="form-control" id="shipping_address" name="shipping_address" 
+                                  rows="4" required placeholder="Masukkan alamat lengkap pengiriman"></textarea>
+                        <small class="form-text text-muted">Contoh: Jl. Contoh No. 123, Kota, Kode Pos 12345</small>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-credit-card"></i>
+                        Metode Pembayaran
+                    </h3>
+                    <div class="form-group">
+                        <label for="payment_method">Pilih Metode Pembayaran *</label>
+                        <select class="form-control" id="payment_method" name="payment_method" required>
+                            <option value="">Pilih Metode Pembayaran</option>
+                            <option value="transfer_bank">Transfer Bank</option>
+                            <option value="credit_card">Kartu Kredit</option>
+                            <option value="debit_card">Kartu Debit</option>
+                            <option value="e_wallet">E-Wallet (OVO, Gopay, Dana)</option>
+                            <option value="cod">Cash on Delivery (COD)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="payment-instruction" id="payment_instruction" style="display: none;">
+                        <div class="instruction-header">
+                            <h4>Instruksi Pembayaran:</h4>
+                        </div>
+                        <div id="bank_instruction" style="display: none;">
+                            <div class="instruction-content">
+                                <div class="instruction-icon">
+                                    <i class="fas fa-university"></i>
+                                </div>
+                                <div class="instruction-text">
+                                    <p>Silakan transfer ke:</p>
+                                    <p class="bank-details"><strong>Bank BCA: 123-456-7890 (Toko Buku Online)</strong></p>
+                                    <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="ewallet_instruction" style="display: none;">
+                            <div class="instruction-content">
+                                <div class="instruction-icon">
+                                    <i class="fas fa-mobile-alt"></i>
+                                </div>
+                                <div class="instruction-text">
+                                    <p>Silakan bayar menggunakan e-wallet favorit Anda</p>
+                                    <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="cod_instruction" style="display: none;">
+                            <div class="instruction-content">
+                                <div class="instruction-icon">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="instruction-text">
+                                    <p>Bayar ketika pesanan sampai di alamat Anda</p>
+                                    <p class="total-amount">Total: <strong>Rp {{ "{:,.0f}".format(total) }}</strong></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-section">
+                    <h3 class="section-title">
+                        <i class="fas fa-sticky-note"></i>
+                        Catatan Tambahan
+                    </h3>
+                    <div class="form-group">
+                        <label for="notes">Catatan (Opsional)</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Catatan untuk penjual..."></textarea>
+                    </div>
+                </div>
+
+                <div class="checkout-actions">
+                    <a href="{{ url_for('cart') }}" class="btn btn-outline">
+                        <i class="fas fa-arrow-left"></i>
+                        Kembali ke Keranjang
+                    </a>
+                    <!-- PERBAIKI TOMBOL INI -->
+                    <button type="submit" class="btn btn-primary" id="submitOrder">
+                        <i class="fas fa-shopping-bag"></i>
+                        Buat Pesanan
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
+    </form>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Payment method selection
     const paymentMethod = document.getElementById('payment_method');
     const paymentInstruction = document.getElementById('payment_instruction');
     const bankInstruction = document.getElementById('bank_instruction');
@@ -194,10 +207,42 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     paymentMethod.addEventListener('change', showPaymentInstruction);
+    
+    // Form validation
+    const checkoutForm = document.getElementById('checkoutForm');
+    const submitOrderBtn = document.getElementById('submitOrder');
+    
+    checkoutForm.addEventListener('submit', function(e) {
+        // Prevent form from submitting if validation fails
+        const shippingAddress = document.getElementById('shipping_address').value.trim();
+        const paymentMethodValue = document.getElementById('payment_method').value;
+        
+        if (!shippingAddress) {
+            e.preventDefault();
+            alert('Mohon isi alamat pengiriman!');
+            document.getElementById('shipping_address').focus();
+            return false;
+        }
+        
+        if (!paymentMethodValue) {
+            e.preventDefault();
+            alert('Mohon pilih metode pembayaran!');
+            document.getElementById('payment_method').focus();
+            return false;
+        }
+        
+        // Show loading state
+        submitOrderBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Memproses...';
+        submitOrderBtn.disabled = true;
+        
+        // Form akan tetap submit karena tidak ada e.preventDefault()
+        return true;
+    });
 });
 </script>
 
 <style>
+/* CSS tetap sama seperti sebelumnya */
 .checkout-header {
     margin-bottom: 30px;
     text-align: center;
@@ -311,6 +356,13 @@ document.addEventListener('DOMContentLoaded', function() {
     justify-content: center;
     color: white;
     font-size: 1.2rem;
+    overflow: hidden;
+}
+
+.book-cover-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .item-info {
@@ -416,12 +468,20 @@ document.addEventListener('DOMContentLoaded', function() {
     border-radius: 8px;
     font-size: 1rem;
     transition: border-color 0.3s, box-shadow 0.3s;
+    font-family: inherit;
 }
 
 .form-control:focus {
     outline: none;
     border-color: #2c5aa0;
     box-shadow: 0 0 0 3px rgba(44, 90, 160, 0.1);
+}
+
+.form-text {
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 5px;
+    display: block;
 }
 
 .payment-instruction {
@@ -450,6 +510,7 @@ document.addEventListener('DOMContentLoaded', function() {
     margin-right: 15px;
     color: #2c5aa0;
     font-size: 1.5rem;
+    margin-top: 5px;
 }
 
 .instruction-text p {
@@ -459,6 +520,7 @@ document.addEventListener('DOMContentLoaded', function() {
 .bank-details {
     font-size: 1.1rem;
     margin: 10px 0;
+    color: #333;
 }
 
 .checkout-actions {
@@ -509,6 +571,12 @@ document.addEventListener('DOMContentLoaded', function() {
     border-color: #1e3d6f;
 }
 
+.btn-primary:disabled {
+    background: #ccc;
+    border-color: #ccc;
+    cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
     .checkout-layout {
         grid-template-columns: 1fr;
@@ -517,14 +585,20 @@ document.addEventListener('DOMContentLoaded', function() {
     .checkout-steps {
         flex-direction: column;
         align-items: center;
+        gap: 10px;
     }
     
     .step {
-        margin: 5px 0;
+        margin: 0;
     }
     
     .checkout-actions {
         flex-direction: column;
+        gap: 10px;
+    }
+    
+    .btn {
+        width: 100%;
     }
 }
 </style>

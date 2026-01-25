@@ -7,27 +7,134 @@ from datetime import datetime
 
 app = Flask(__name__)
 print("Flask is starting...")
-
-database_url = os.getenv("DATABASE_URL")
-
-if database_url:
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
-else:
-    # fallback lokal
-    database_url = "sqlite:///buku.db"
-
 app.config['SECRET_KEY'] = 'your-secret-key-here'
-app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///buku.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['UPLOAD_FOLDER'] = 'bookstore/static/uploads'
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
 
 # Ensure upload folder exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 db = SQLAlchemy(app)
 
-from models import *
+# ===== MODELS =====
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    is_admin = db.Column(db.Boolean, default=False)
+
+class Category(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+
+class Book(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    author = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text)
+    price = db.Column(db.Float, nullable=False)
+    stock = db.Column(db.Integer, default=0)
+    image = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
+    
+    seller = db.relationship('User', backref='books')
+    category = db.relationship('Category', backref='books')
+
+class Cart(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), unique=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class CartItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    cart_id = db.Column(db.Integer, db.ForeignKey('cart.id'), nullable=False)
+    book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
+    quantity = db.Column(db.Integer, default=1)
+    
+    cart = db.relationship('Cart', backref='items')
+    book = db.relationship('Book', backref='cart_items')
+
+class Order(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    total_amount = db.Column(db.Float, nullable=False)
+    status = db.Column(db.String(50), default='pending')
+    shipping_address = db.Column(db.Text, nullable=False)
+    payment_method = db.Column(db.String(50), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='orders')
+    items = db.relationship('OrderItem', backref='order', lazy=True)
+
+class OrderItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('order.id'), nullable=False)
+    book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    price = db.Column(db.Float, nullable=False)
+    
+    book = db.relationship('Book', backref='order_items')
+
+class Wishlist(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    book_id = db.Column(db.Integer, db.ForeignKey('book.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='wishlists')
+    book = db.relationship('Book', backref='wishlisted_by')
+
+# ===== DISCUSSION FORUM MODELS =====
+class Discussion(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    is_public = db.Column(db.Boolean, default=True)
+    
+    user = db.relationship('User', backref='discussions')
+    comments = db.relationship('DiscussionComment', backref='discussion', lazy=True, cascade='all, delete-orphan')
+    likes = db.relationship('DiscussionLike', backref='discussion', lazy=True, cascade='all, delete-orphan')
+
+class DiscussionComment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    discussion_id = db.Column(db.Integer, db.ForeignKey('discussion.id'), nullable=False)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    user = db.relationship('User', backref='discussion_comments')
+    likes = db.relationship('CommentLike', backref='comment', lazy=True, cascade='all, delete-orphan')
+
+class DiscussionLike(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    discussion_id = db.Column(db.Integer, db.ForeignKey('discussion.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='discussion_likes')
+
+class CommentLike(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    comment_id = db.Column(db.Integer, db.ForeignKey('discussion_comment.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='comment_likes')
+
+# Fungsi untuk cek allowed file extensions
+def allowed_file(filename):
+    ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 # ===== INITIALIZATION =====
 def initialize_database():
@@ -50,6 +157,32 @@ def initialize_database():
             
             db.session.commit()
             print("✅ Database initialized with default categories!")
+        
+        # Create admin user if none exists
+        if User.query.filter_by(username='admin').first() is None:
+            admin_password = generate_password_hash('admin123')
+            admin_user = User(
+                username='admin',
+                email='admin@bookstore.com',
+                password=admin_password,
+                is_admin=True
+            )
+            db.session.add(admin_user)
+            db.session.commit()
+            print("✅ Admin user created: username='admin', password='admin123'")
+        
+        # Create test user
+        if User.query.filter_by(username='user').first() is None:
+            user_password = generate_password_hash('user123')
+            test_user = User(
+                username='user',
+                email='user@bookstore.com',
+                password=user_password,
+                is_admin=False
+            )
+            db.session.add(test_user)
+            db.session.commit()
+            print("✅ Test user created: username='user', password='user123'")
 
 # ===== AUTH ROUTES =====
 @app.route('/')
@@ -158,10 +291,16 @@ def add_book():
         image = None
         if 'image' in request.files:
             file = request.files['image']
-            if file.filename != '':
+            if file.filename != '' and allowed_file(file.filename):
                 filename = secure_filename(file.filename)
-                file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+                filename = f"{timestamp}_{filename}"
+                file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(file_path)
                 image = filename
+            elif file.filename != '':
+                flash('Format file tidak didukung! Gunakan PNG, JPG, JPEG, atau GIF.', 'error')
+                return redirect(url_for('add_book'))
         
         new_book = Book(
             title=title,
@@ -174,11 +313,14 @@ def add_book():
             category_id=category_id
         )
         
-        db.session.add(new_book)
-        db.session.commit()
-        
-        flash('Buku berhasil ditambahkan!', 'success')
-        return redirect(url_for('book_list'))
+        try:
+            db.session.add(new_book)
+            db.session.commit()
+            flash('Buku berhasil ditambahkan!', 'success')
+            return redirect(url_for('book_detail', book_id=new_book.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
     categories = Category.query.all()
     return render_template('books/add_book.html', categories=categories)
@@ -207,19 +349,27 @@ def edit_book(book_id):
         # Handle image update
         if 'image' in request.files:
             file = request.files['image']
-            if file.filename != '':
+            if file.filename != '' and allowed_file(file.filename):
                 # Delete old image if exists
                 if book.image and os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], book.image)):
                     os.remove(os.path.join(app.config['UPLOAD_FOLDER'], book.image))
                 
                 filename = secure_filename(file.filename)
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+                filename = f"{timestamp}_{filename}"
                 file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
                 book.image = filename
+            elif file.filename != '':
+                flash('Format file tidak didukung! Gunakan PNG, JPG, JPEG, atau GIF.', 'error')
+                return redirect(url_for('edit_book', book_id=book_id))
         
-        db.session.commit()
-        
-        flash('Informasi buku berhasil diperbarui!', 'success')
-        return redirect(url_for('book_detail', book_id=book.id))
+        try:
+            db.session.commit()
+            flash('Informasi buku berhasil diperbarui!', 'success')
+            return redirect(url_for('book_detail', book_id=book.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
     categories = Category.query.all()
     return render_template('books/edit_book.html', book=book, categories=categories)
@@ -241,10 +391,14 @@ def delete_book(book_id):
     if book.image and os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], book.image)):
         os.remove(os.path.join(app.config['UPLOAD_FOLDER'], book.image))
     
-    db.session.delete(book)
-    db.session.commit()
+    try:
+        db.session.delete(book)
+        db.session.commit()
+        flash('Buku berhasil dihapus!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
-    flash('Buku berhasil dihapus!', 'success')
     return redirect(url_for('book_list'))
 
 @app.route('/my_books')
@@ -389,24 +543,29 @@ def process_checkout():
         status='pending'
     )
     
-    db.session.add(new_order)
-    db.session.commit()
-    
-    for item in cart_items:
-        order_item = OrderItem(
-            order_id=new_order.id,
-            book_id=item.Book.id,
-            quantity=item.CartItem.quantity,
-            price=item.Book.price
-        )
-        db.session.add(order_item)
-        item.Book.stock -= item.CartItem.quantity
-    
-    CartItem.query.filter_by(cart_id=cart.id).delete()
-    db.session.commit()
-    
-    flash(f'Pesanan berhasil dibuat! Order ID: #{new_order.id}', 'success')
-    return redirect(url_for('order_confirmation', order_id=new_order.id))
+    try:
+        db.session.add(new_order)
+        db.session.commit()
+        
+        for item in cart_items:
+            order_item = OrderItem(
+                order_id=new_order.id,
+                book_id=item.Book.id,
+                quantity=item.CartItem.quantity,
+                price=item.Book.price
+            )
+            db.session.add(order_item)
+            item.Book.stock -= item.CartItem.quantity
+        
+        CartItem.query.filter_by(cart_id=cart.id).delete()
+        db.session.commit()
+        
+        flash(f'Pesanan berhasil dibuat! Order ID: #{new_order.id}', 'success')
+        return redirect(url_for('order_confirmation', order_id=new_order.id))
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan saat checkout: {str(e)}', 'error')
+        return redirect(url_for('cart'))
 
 @app.route('/order_confirmation/<int:order_id>')
 def order_confirmation(order_id):
@@ -473,11 +632,14 @@ def create_discussion():
             is_public=is_public
         )
         
-        db.session.add(new_discussion)
-        db.session.commit()
-        
-        flash('Diskusi berhasil dibuat!', 'success')
-        return redirect(url_for('discussion_detail', discussion_id=new_discussion.id))
+        try:
+            db.session.add(new_discussion)
+            db.session.commit()
+            flash('Diskusi berhasil dibuat!', 'success')
+            return redirect(url_for('discussion_detail', discussion_id=new_discussion.id))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
     return render_template('discussion/create.html')
 
@@ -521,10 +683,14 @@ def add_comment(discussion_id):
         content=content
     )
     
-    db.session.add(new_comment)
-    db.session.commit()
+    try:
+        db.session.add(new_comment)
+        db.session.commit()
+        flash('Komentar berhasil ditambahkan!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
-    flash('Komentar berhasil ditambahkan!', 'success')
     return redirect(url_for('discussion_detail', discussion_id=discussion_id))
 
 @app.route('/discussion/<int:discussion_id>/like', methods=['POST'])
@@ -614,10 +780,14 @@ def delete_discussion(discussion_id):
         flash('Anda tidak memiliki akses untuk menghapus diskusi ini!', 'error')
         return redirect(url_for('discussion_detail', discussion_id=discussion_id))
     
-    db.session.delete(discussion)
-    db.session.commit()
+    try:
+        db.session.delete(discussion)
+        db.session.commit()
+        flash('Diskusi berhasil dihapus!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
     
-    flash('Diskusi berhasil dihapus!', 'success')
     return redirect(url_for('discussion_forum'))
 
 # ===== PROFILE & WISHLIST ROUTES =====
@@ -639,8 +809,13 @@ def edit_profile():
     user = User.query.get(session['user_id'])
     user.email = request.form['email']
     
-    db.session.commit()
-    flash('Profil berhasil diperbarui!', 'success')
+    try:
+        db.session.commit()
+        flash('Profil berhasil diperbarui!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
+    
     return redirect(url_for('profile'))
 
 @app.route('/wishlist')
@@ -661,9 +836,13 @@ def add_to_wishlist(book_id):
     existing = Wishlist.query.filter_by(user_id=session['user_id'], book_id=book_id).first()
     if not existing:
         new_wishlist = Wishlist(user_id=session['user_id'], book_id=book_id)
-        db.session.add(new_wishlist)
-        db.session.commit()
-        flash('Buku berhasil ditambahkan ke wishlist!', 'success')
+        try:
+            db.session.add(new_wishlist)
+            db.session.commit()
+            flash('Buku berhasil ditambahkan ke wishlist!', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Terjadi kesalahan: {str(e)}', 'error')
     else:
         flash('Buku sudah ada di wishlist!', 'info')
     
@@ -811,10 +990,15 @@ def toggle_admin(user_id):
     
     user = User.query.get_or_404(user_id)
     user.is_admin = not user.is_admin
-    db.session.commit()
     
-    action = "dijadikan admin" if user.is_admin else "dihapus dari admin"
-    flash(f'User {user.username} berhasil {action}!', 'success')
+    try:
+        db.session.commit()
+        action = "dijadikan admin" if user.is_admin else "dihapus dari admin"
+        flash(f'User {user.username} berhasil {action}!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
+    
     return redirect(url_for('admin_users'))
 
 @app.route('/admin/order/<int:order_id>/update_status', methods=['POST'])
@@ -826,9 +1010,14 @@ def update_order_status(order_id):
     order = Order.query.get_or_404(order_id)
     new_status = request.form['status']
     order.status = new_status
-    db.session.commit()
     
-    flash(f'Status order #{order.id} berhasil diupdate menjadi {new_status}!', 'success')
+    try:
+        db.session.commit()
+        flash(f'Status order #{order.id} berhasil diupdate menjadi {new_status}!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
+    
     return redirect(url_for('admin_orders'))
 
 @app.route('/admin/book/<int:book_id>/delete', methods=['POST'])
@@ -838,10 +1027,19 @@ def admin_delete_book(book_id):
         return redirect(url_for('index'))
     
     book = Book.query.get_or_404(book_id)
-    db.session.delete(book)
-    db.session.commit()
     
-    flash('Buku berhasil dihapus!', 'success')
+    # Delete book image if exists
+    if book.image and os.path.exists(os.path.join(app.config['UPLOAD_FOLDER'], book.image)):
+        os.remove(os.path.join(app.config['UPLOAD_FOLDER'], book.image))
+    
+    try:
+        db.session.delete(book)
+        db.session.commit()
+        flash('Buku berhasil dihapus!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
+    
     return redirect(url_for('admin_books'))
 
 @app.route('/admin/discussion/<int:discussion_id>/delete', methods=['POST'])
@@ -851,10 +1049,15 @@ def admin_delete_discussion(discussion_id):
         return redirect(url_for('index'))
     
     discussion = Discussion.query.get_or_404(discussion_id)
-    db.session.delete(discussion)
-    db.session.commit()
     
-    flash('Diskusi berhasil dihapus!', 'success')
+    try:
+        db.session.delete(discussion)
+        db.session.commit()
+        flash('Diskusi berhasil dihapus!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Terjadi kesalahan: {str(e)}', 'error')
+    
     return redirect(url_for('admin_discussions'))
 
 # ===== API ROUTES =====
@@ -870,4 +1073,37 @@ def api_cart_count():
     count = CartItem.query.filter_by(cart_id=cart.id).count()
     return jsonify({'count': count})
 
+# ===== DEBUG ROUTE =====
+@app.route('/debug')
+def debug():
+    """Debug route to check current setup"""
+    import os
+    
+    info = {
+        "current_user": session.get('username', 'Not logged in'),
+        "is_admin": session.get('is_admin', False),
+        "upload_folder": app.config['UPLOAD_FOLDER'],
+        "upload_folder_exists": os.path.exists(app.config['UPLOAD_FOLDER']),
+        "files_in_uploads": []
+    }
+    
+    if os.path.exists(app.config['UPLOAD_FOLDER']):
+        info["files_in_uploads"] = os.listdir(app.config['UPLOAD_FOLDER'])
+    
+    return jsonify(info)
+
 initialize_database()
+
+if __name__ == "__main__":
+    print("\n" + "="*50)
+    print("BOOKSTORE APPLICATION")
+    print("="*50)
+    print("Admin Login:")
+    print("  Username: admin")
+    print("  Password: admin123")
+    print("\nTest User Login:")
+    print("  Username: user")
+    print("  Password: user123")
+    print("="*50 + "\n")
+    
+    app.run(debug=True, port=5000)
